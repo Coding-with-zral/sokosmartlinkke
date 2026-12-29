@@ -1,17 +1,9 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import KenyaMapView, { MapMarker } from './KenyaMapView';
 
 const GOOGLE_MAPS_KEY = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
-
-interface MapMarker {
-  id: string;
-  lat: number;
-  lng: number;
-  name: string;
-  type?: string;
-  color?: string;
-}
 
 interface GoogleMapProps {
   center: { lat: number; lng: number };
@@ -52,38 +44,36 @@ export default function GoogleMap({ center, markers = [], zoom = 7, className = 
   useEffect(() => {
     if (!GOOGLE_MAPS_KEY || !mapRef.current) return;
     let mounted = true;
-    loadGoogleMapsAPI().then((maps) => {
-      if (!mounted || !mapRef.current) return;
-      const newMap = new maps.Map(mapRef.current, {
-        center,
-        zoom,
-        mapTypeControl: false,
-        streetViewControl: false,
-        fullscreenControl: false,
-        styles: [
-          { featureType: 'poi', elementType: 'labels', stylers: [{ visibility: 'off' }] },
-        ],
+    loadGoogleMapsAPI()
+      .then((maps) => {
+        if (!mounted || !mapRef.current) return;
+        const newMap = new maps.Map(mapRef.current, {
+          center,
+          zoom,
+          mapTypeControl: false,
+          streetViewControl: false,
+          fullscreenControl: false,
+          styles: [{ featureType: 'poi', elementType: 'labels', stylers: [{ visibility: 'off' }] }],
+        });
+        infoWindowRef.current = new maps.InfoWindow();
+        setMap(newMap);
+      })
+      .catch((err) => {
+        console.error('Google Maps load error:', err);
       });
-      infoWindowRef.current = new maps.InfoWindow();
-      setMap(newMap);
-    }).catch((err) => {
-      console.error('Google Maps load error:', err);
-    });
-    return () => { mounted = false; };
-  }, [GOOGLE_MAPS_KEY]);
+    return () => {
+      mounted = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     if (!map || !GOOGLE_MAPS_KEY) return;
     const maps = google.maps;
-    markersRef.current.forEach(m => m.setMap(null));
+    markersRef.current.forEach((m) => m.setMap(null));
     markersRef.current = [];
-    const colors: Record<string, string> = {
-      market: '#e74c3c', shop: '#3498db', 'matatu-stage': '#27ae60',
-      food: '#f39c12', service: '#9b59b6', health: '#e91e63',
-      education: '#00bcd4', hardware: '#795548', electronics: '#607d8b', beauty: '#ff5722',
-    };
     markers.forEach((m) => {
-      const markerColor = m.color || colors[m.type || ''] || '#FF6B35';
+      const markerColor = m.color || (m.type === 'matatu-stage' ? '#141413' : '#0F5132');
       const marker = new maps.Marker({
         position: { lat: m.lat, lng: m.lng },
         map,
@@ -109,7 +99,7 @@ export default function GoogleMap({ center, markers = [], zoom = 7, className = 
     });
     if (markers.length > 0) {
       const bounds = new maps.LatLngBounds();
-      markers.forEach(m => bounds.extend({ lat: m.lat, lng: m.lng }));
+      markers.forEach((m) => bounds.extend({ lat: m.lat, lng: m.lng }));
       bounds.extend(center);
       map.fitBounds(bounds);
     }
@@ -117,14 +107,14 @@ export default function GoogleMap({ center, markers = [], zoom = 7, className = 
 
   if (!GOOGLE_MAPS_KEY) {
     return (
-      <div className={`bg-surface flex items-center justify-center text-muted text-sm ${className}`}>
-        <div className="text-center p-4">
-          <p className="font-medium">Map unavailable</p>
-          <p className="text-xs mt-1">Set NEXT_PUBLIC_GOOGLE_MAPS_API_KEY in .env</p>
-        </div>
-      </div>
+      <KenyaMapView
+        center={center}
+        markers={markers}
+        className={className}
+        onMarkerClick={onMarkerClick}
+      />
     );
   }
 
-  return <div ref={mapRef} className={`w-full ${className}`} />;
+  return <div ref={mapRef} className={`w-full rounded-xl overflow-hidden border border-border ${className}`} />;
 }

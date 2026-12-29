@@ -5,7 +5,7 @@ const helmet = require('helmet');
 const compression = require('compression');
 const morgan = require('morgan');
 const rateLimit = require('express-rate-limit');
-const { PrismaClient } = require('@prisma/client');
+const { prisma } = require('./lib/prisma');
 
 // Routes
 const searchRoutes = require('./routes/search');
@@ -21,7 +21,6 @@ const errorHandler = require('./middleware/errorHandler');
 const { logger } = require('./utils/logger');
 
 const app = express();
-const prisma = new PrismaClient();
 const PORT = process.env.PORT || 3001;
 
 // Security middleware

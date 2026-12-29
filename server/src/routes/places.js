@@ -1,8 +1,7 @@
 const express = require('express');
-const { PrismaClient } = require('@prisma/client');
+const { prisma } = require('../lib/prisma');
 const { query, body, validationResult } = require('express-validator');
 const router = express.Router();
-const prisma = new PrismaClient();
 const googlePlaces = require('../services/googlePlaces');
 
 function handleErrors(err, res) {

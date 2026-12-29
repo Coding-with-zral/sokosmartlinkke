@@ -168,8 +168,7 @@ async function autocomplete(input, options = {}) {
 
 async function syncPlaceAsBusiness(placeId, categoryId) {
   requireKey();
-  const { PrismaClient } = require('@prisma/client');
-  const prisma = new PrismaClient();
+  const { prisma } = require('../lib/prisma');
   try {
     const existing = await prisma.business.findUnique({ where: { googlePlaceId: placeId } });
     if (existing) return { action: 'exists', business: existing };
@@ -188,8 +187,7 @@ async function syncPlaceAsBusiness(placeId, categoryId) {
 
 async function bulkSyncNearby(lat, lng, categoryId, options = {}) {
   requireKey();
-  const { PrismaClient } = require('@prisma/client');
-  const prisma = new PrismaClient();
+  const { prisma } = require('../lib/prisma');
   try {
     const places = await nearbySearch(lat, lng, { ...options, maxResults: 20 });
     const results = [];

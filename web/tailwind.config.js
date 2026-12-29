@@ -8,20 +8,24 @@ module.exports = {
   theme: {
     extend: {
       colors: {
-        primary: '#111111',
-        secondary: '#555555',
-        muted: '#888888',
-        border: '#e5e5e5',
-        surface: '#f5f5f5',
-        accent: '#3498db',
-        danger: '#e74c3c',
-        success: '#27ae60',
-        warning: '#f39c12',
+        primary: '#141413',
+        accent: '#0F5132',
+        'accent-hover': '#0B3D26',
+        'accent-soft': '#ECF5F0',
+        secondary: '#4B5550',
+        muted: '#6E7470',
+        border: '#E4E6E3',
+        surface: '#F4F5F2',
+        canvas: '#FAFAF8',
+        danger: '#B42318',
+        success: '#0F5132',
+        warning: '#9A5B13',
       },
       fontFamily: {
-        sans: ['-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+        sans: ['var(--font-dm-sans)', 'system-ui', 'sans-serif'],
+        display: ['var(--font-plus-jakarta)', 'var(--font-dm-sans)', 'system-ui', 'sans-serif'],
       },
     },
   },
   plugins: [],
-}
+};

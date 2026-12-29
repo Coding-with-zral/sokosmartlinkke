@@ -1,7 +1,6 @@
 const express = require('express');
-const { PrismaClient } = require('@prisma/client');
+const { prisma } = require('../lib/prisma');
 const router = express.Router();
-const prisma = new PrismaClient();
 
 // Middleware to check admin role (simplified - in production use JWT)
 const requireAdmin = (req, res, next) => {

@@ -1,8 +1,7 @@
 const express = require('express');
-const { PrismaClient } = require('@prisma/client');
+const { prisma } = require('../lib/prisma');
 const { body, validationResult } = require('express-validator');
 const router = express.Router();
-const prisma = new PrismaClient();
 
 // POST /api/v1/submissions
 router.post('/', [

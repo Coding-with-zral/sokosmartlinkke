@@ -10,9 +10,26 @@ declare module 'lucide-react' {
   export const Navigation: Icon;
   export const Clock: Icon;
   export const CheckCircle: Icon;
+  export const XCircle: Icon;
   export const X: Icon;
   export const Map: Icon;
   export const List: Icon;
   export const Send: Icon;
   export const ArrowLeft: Icon;
+  export const Bookmark: Icon;
+  export const Share2: Icon;
+  export const Check: Icon;
+  export const Plus: Icon;
+  export const Shield: Icon;
+  export const SlidersHorizontal: Icon;
+  export const Users: Icon;
+  export const AlertCircle: Icon;
+  export const ExternalLink: Icon;
+  export const ChevronDown: Icon;
+  export const Compass: Icon;
+  export const MessageSquare: Icon;
+  export const Route: Icon;
+  export const Trash2: Icon;
+  export const RefreshCw: Icon;
+  export const Globe: Icon;
 }

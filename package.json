@@ -4,16 +4,20 @@
   "private": true,
   "description": "Smart Soko — Hyperlocal marketplace for Kenya",
   "scripts": {
-    "install:all": "cd server && npm install && cd ../web && npm install && cd ../admin && npm install",
-    "dev:server": "cd server && npm run dev",
-    "dev:web": "cd web && npm run dev",
-    "dev:admin": "cd admin && npm run dev",
-    "build:server": "cd server && npm run build",
-    "build:web": "cd web && npm run build",
-    "build:admin": "cd admin && npm run build",
-    "test:server": "cd server && npm test",
+    "dev": "npm run dev --workspace=smartsoko-web",
+    "build": "npm run build --workspace=smartsoko-web",
+    "start": "npm run start --workspace=smartsoko-web",
+    "lint": "npm run lint --workspace=smartsoko-web",
+    "install:all": "npm install",
+    "dev:server": "npm run dev --workspace=smartsoko-server",
+    "dev:web": "npm run dev --workspace=smartsoko-web",
+    "dev:admin": "npm run dev --workspace=smartsoko-admin",
+    "build:server": "npm run build --workspace=smartsoko-server",
+    "build:web": "npm run build --workspace=smartsoko-web",
+    "build:admin": "npm run build --workspace=smartsoko-admin",
+    "test:server": "npm test --workspace=smartsoko-server",
     "db:migrate": "cd server && npx prisma migrate dev",
-    "db:seed": "cd server && npm run db:seed",
+    "db:seed": "npm run db:seed --workspace=smartsoko-server",
     "db:studio": "cd server && npx prisma studio",
     "db:reset": "cd server && npx prisma migrate reset --force",
     "deploy:server": "cd server && vercel --prod",
@@ -31,5 +35,5 @@
     "docker:prod:migrate": "docker compose -f docker-compose.prod.yml exec server npx prisma migrate deploy",
     "docker:prod:seed": "docker compose -f docker-compose.prod.yml exec server node prisma/seed.js"
   },
-  "workspaces": []
+  "workspaces": ["web", "admin", "server"]
 }

@@ -1,8 +1,7 @@
 const express = require('express');
-const { PrismaClient } = require('@prisma/client');
+const { prisma } = require('../lib/prisma');
 const { body, param, validationResult } = require('express-validator');
 const router = express.Router();
-const prisma = new PrismaClient();
 
 // GET /api/v1/businesses/nearby
 router.get('/nearby', async (req, res, next) => {
