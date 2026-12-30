@@ -91,13 +91,13 @@ jobs:
           cache-dependency-path: web/package-lock.json
 
       - name: Install dependencies
-        run: npm ci --workspaces=false
+        run: npm ci --workspaces=false --include=dev
 
       - name: Lint
-        run: npm run lint
+        run: npm run lint --workspaces=false
 
       - name: Type check
-        run: npx tsc --noEmit
+        run: node ./node_modules/typescript/bin/tsc --noEmit
 
       - name: Build public demo
         run: npm run build --workspaces=false
@@ -137,13 +137,13 @@ jobs:
           cache-dependency-path: admin/package-lock.json
 
       - name: Install dependencies
-        run: npm ci --workspaces=false
+        run: npm ci --workspaces=false --include=dev
 
       - name: Lint
-        run: npm run lint
+        run: npm run lint --workspaces=false
 
       - name: Type check
-        run: npx tsc --noEmit
+        run: node ./node_modules/typescript/bin/tsc --noEmit
 
   build:
     name: Build Docker Images
