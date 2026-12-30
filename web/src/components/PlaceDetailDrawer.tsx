@@ -1,5 +1,7 @@
 'use client';
 
+import { localDemoWrites } from '@/lib/demoMode';
+
 import { useEffect, useState } from 'react';
 import {
   Bookmark,
@@ -246,7 +248,7 @@ export default function PlaceDetailDrawer({
                 <Phone className="w-4 h-4" /> Call
               </a>
             )}
-            <a
+            {localDemoWrites && <a
               href={directionsUrl}
               target="_blank"
               rel="noopener noreferrer"
@@ -254,7 +256,7 @@ export default function PlaceDetailDrawer({
             >
               <Navigation className="w-4 h-4" /> Directions
               <ExternalLink className="w-3 h-3 text-muted" />
-            </a>
+            </a>}
           </div>
 
           {/* Practical info */}
@@ -333,7 +335,7 @@ export default function PlaceDetailDrawer({
               <span className="text-xs text-muted tabular-nums">({reviews.length})</span>
             </div>
 
-            <form onSubmit={handleReviewSubmit} className="bg-surface rounded-xl p-4 space-y-3 mb-5">
+            {localDemoWrites && <form onSubmit={handleReviewSubmit} className="bg-surface rounded-xl p-4 space-y-3 mb-5">
               <div className="flex items-center justify-between gap-3">
                 <label className="text-xs font-medium text-secondary">Your rating</label>
                 <div className="flex items-center gap-1">
@@ -374,12 +376,12 @@ export default function PlaceDetailDrawer({
               <button type="submit" disabled={submitting} className="btn-primary w-full py-2">
                 {submitting ? 'Posting...' : 'Post Review'}
               </button>
-            </form>
+            </form>}
 
             {loadingReviews ? (
               <p className="text-xs text-muted">Loading reviews...</p>
             ) : reviews.length === 0 ? (
-              <p className="text-sm text-muted">No written reviews yet. Share the first tip above.</p>
+              <p className="text-sm text-muted">No sample reviews available.</p>
             ) : (
               <div className="divide-y divide-border">
                 {reviews.map((rev) => (

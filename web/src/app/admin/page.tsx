@@ -1,5 +1,8 @@
 'use client';
 
+import { localDemoWrites } from '@/lib/demoMode';
+import Link from 'next/link';
+
 import { useEffect, useState, useCallback } from 'react';
 import { CheckCircle, RefreshCw, Star, XCircle } from 'lucide-react';
 import { api } from '@/lib/api';
@@ -7,7 +10,7 @@ import TopBar from '@/components/TopBar';
 
 type AdminTab = 'submissions' | 'businesses' | 'stages';
 
-export default function ModerationPage() {
+function LocalModerationPage() {
   const [tab, setTab] = useState<AdminTab>('submissions');
   const [stats, setStats] = useState<any>(null);
   const [submissions, setSubmissions] = useState<any[]>([]);
@@ -327,4 +330,9 @@ export default function ModerationPage() {
       </main>
     </div>
   );
+}
+
+export default function ModerationPage() {
+  if (localDemoWrites) return <LocalModerationPage />;
+  return <><TopBar /><main className="max-w-3xl mx-auto px-6 py-16"><h1 className="text-2xl font-bold">Moderation is disabled</h1><p className="mt-4">This is a read-only sample-data demo. No public moderation or accounts are enabled.</p><Link href="/" className="inline-block mt-4 underline">Back to Explore</Link></main></>;
 }

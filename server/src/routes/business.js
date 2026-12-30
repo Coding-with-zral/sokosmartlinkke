@@ -1,36 +1,39 @@
 const express = require('express');
 const { prisma } = require('../lib/prisma');
-const { body, param, validationResult } = require('express-validator');
+const { body, param, query, validationResult } = require('express-validator');
 const router = express.Router();
 
 // GET /api/v1/businesses/nearby
-router.get('/nearby', async (req, res, next) => {
+router.get('/nearby', [
+  query('lat').isFloat({ min: -90, max: 90 }),
+  query('lng').isFloat({ min: -180, max: 180 }),
+  query('radius').optional().isInt({ min: 100, max: 50000 }),
+  query('limit').optional().isInt({ min: 1, max: 50 }),
+], async (req, res, next) => {
   try {
     const { lat, lng, radius = 5000, limit = 20 } = req.query;
-    if (!lat || !lng) {
-      return res.status(400).json({ error: 'lat and lng are required' });
-    }
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) return res.status(400).json({ errors: errors.array() });
 
     const latF = parseFloat(lat);
     const lngF = parseFloat(lng);
     const radiusM = parseInt(radius);
 
-    const rawQuery = `
-      SELECT b.*, c.name as category_name, c.slug as category_slug, c.color as category_color,
-        (6371000 * acos(
-          cos(radians(${latF})) * cos(radians(b.lat)) * 
-          cos(radians(b.lng) - radians(${lngF})) + 
-          sin(radians(${latF})) * sin(radians(b.lat))
-        )) as distance
-      FROM "Business" b
-      LEFT JOIN "Category" c ON b."categoryId" = c.id
-      WHERE b.status = 'active'
-      HAVING distance <= ${radiusM}
-      ORDER BY distance ASC
-      LIMIT ${parseInt(limit)}
+    const businesses = await prisma.$queryRaw`
+      SELECT * FROM (
+        SELECT b.*, c.name as category_name, c.slug as category_slug, c.color as category_color,
+          (6371000 * acos(LEAST(1.0, GREATEST(-1.0,
+            cos(radians(${latF}::double precision)) * cos(radians(b.lat)) *
+            cos(radians(b.lng) - radians(${lngF}::double precision)) +
+            sin(radians(${latF}::double precision)) * sin(radians(b.lat))
+          )))) as distance
+        FROM "Business" b
+        LEFT JOIN "Category" c ON b."categoryId" = c.id
+        WHERE b.status = 'active'
+      ) d
+      WHERE d.distance <= ${radiusM}
+      ORDER BY d.distance ASC, d.id ASC LIMIT ${parseInt(limit)}
     `;
-
-    const businesses = await prisma.$queryRawUnsafe(rawQuery);
 
     res.json({
       results: businesses.map(b => ({

@@ -73,16 +73,19 @@ app.use((req, res) => {
 // Error handler
 app.use(errorHandler);
 
-// Graceful shutdown
-process.on('SIGTERM', async () => {
-  logger.info('SIGTERM received, shutting down gracefully');
-  await prisma.$disconnect();
-  process.exit(0);
-});
-
-app.listen(PORT, () => {
-  logger.info(`🚀 Smart Soko API running on port ${PORT}`);
-  logger.info(`📊 Environment: ${process.env.NODE_ENV || 'development'}`);
-});
+// Listen only for the CLI entry point. Supertest and Vercel import the app.
+if (require.main === module) {
+  const server = app.listen(PORT, () => {
+    logger.info(`🚀 Smart Soko API running on port ${PORT}`);
+    logger.info(`📊 Environment: ${process.env.NODE_ENV || 'development'}`);
+  });
+  process.on('SIGTERM', () => {
+    logger.info('SIGTERM received, shutting down gracefully');
+    server.close(async () => {
+      await prisma.$disconnect();
+      process.exit(0);
+    });
+  });
+}
 
 module.exports = app;

@@ -1,18 +1,14 @@
 import type { Metadata } from 'next';
-import { DM_Sans, Plus_Jakarta_Sans } from 'next/font/google';
+import { localDemoWrites } from '@/lib/demoMode';
+import '@fontsource/dm-sans/latin-400.css';
+import '@fontsource/dm-sans/latin-500.css';
+import '@fontsource/dm-sans/latin-600.css';
+import '@fontsource/dm-sans/latin-700.css';
+import '@fontsource/plus-jakarta-sans/latin-500.css';
+import '@fontsource/plus-jakarta-sans/latin-600.css';
+import '@fontsource/plus-jakarta-sans/latin-700.css';
+import '@fontsource/plus-jakarta-sans/latin-800.css';
 import './globals.css';
-
-const dmSans = DM_Sans({
-  subsets: ['latin'],
-  weight: ['400', '500', '600', '700'],
-  variable: '--font-dm-sans',
-});
-
-const plusJakarta = Plus_Jakarta_Sans({
-  subsets: ['latin'],
-  weight: ['500', '600', '700', '800'],
-  variable: '--font-plus-jakarta',
-});
 
 export const metadata: Metadata = {
   title: 'Smart Soko — Markets, Shops & Matatu Stages in Kenya',
@@ -26,8 +22,9 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={`${dmSans.variable} ${plusJakarta.variable}`}>
+    <html lang="en">
       <body className="min-h-screen bg-canvas text-primary overflow-x-hidden">
+        {!localDemoWrites && <div className="bg-amber-100 text-amber-950 text-center text-xs sm:text-sm px-4 py-2" role="status">Read-only sample-data demo • Listings, reviews, routes, prices and opening hours are illustrative, not live or verified. No personal data or location is collected.</div>}
         {children}
       </body>
     </html>

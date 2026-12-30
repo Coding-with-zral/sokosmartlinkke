@@ -1,5 +1,7 @@
 'use client';
 
+import { localDemoWrites } from '@/lib/demoMode';
+
 import { useState, useEffect, useCallback, useMemo, Suspense } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
@@ -278,7 +280,7 @@ function HomeContent() {
   };
 
   const handleLocate = () => {
-    if (!navigator.geolocation) return;
+    if (!localDemoWrites || !navigator.geolocation) return;
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         setUserLocation({ lat: pos.coords.latitude, lng: pos.coords.longitude });
@@ -371,14 +373,14 @@ function HomeContent() {
                     className="input pl-10 py-3"
                   />
                 </div>
-                <button
+                {localDemoWrites && <button
                   type="button"
                   onClick={handleLocate}
                   className="btn-secondary inline-flex items-center justify-center gap-2 py-3"
                 >
                   <MapPin className="w-4 h-4 text-accent" />
                   Locate me
-                </button>
+                </button>}
               </div>
 
               <div className="flex items-center gap-4 text-xs text-muted pt-1 tabular-nums">
@@ -632,11 +634,11 @@ function HomeContent() {
                 <Bus className="w-8 h-8 text-muted mx-auto mb-3 opacity-50" />
                 <p className="text-base font-semibold text-primary">No stages matched your search</p>
                 <p className="text-sm text-muted mt-1">
-                  Try another town or submit a new matatu stage for the community.
+                  Try another town to explore the illustrative routes.
                 </p>
-                <Link href="/submit?type=stage" className="btn-primary inline-block mt-5">
+                {localDemoWrites && <Link href="/submit?type=stage" className="btn-primary inline-block mt-5">
                   Submit a stage
-                </Link>
+                </Link>}
               </div>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -709,12 +711,12 @@ function HomeContent() {
             >
               Matatu Stages
             </button>
-            <Link href="/submit" className="hover:text-primary transition-colors">
+            {localDemoWrites && <Link href="/submit" className="hover:text-primary transition-colors">
               Add Listing
-            </Link>
-            <Link href="/admin" className="hover:text-primary transition-colors">
+            </Link>}
+            {localDemoWrites && <Link href="/admin" className="hover:text-primary transition-colors">
               Moderation
-            </Link>
+            </Link>}
           </div>
         </div>
       </footer>

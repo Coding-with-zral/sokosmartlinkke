@@ -5,44 +5,38 @@ const router = express.Router();
 
 // GET /api/v1/matatu/stages/nearby
 router.get('/stages/nearby', [
-  query('lat').isFloat(),
-  query('lng').isFloat(),
+  query('lat').isFloat({ min: -90, max: 90 }),
+  query('lng').isFloat({ min: -180, max: 180 }),
   query('radius').optional().isInt({ min: 100, max: 50000 }).default(5000),
 ], async (req, res, next) => {
   try {
     const errors = validationResult(req);
     if (!errors.isEmpty()) return res.status(400).json({ errors: errors.array() });
 
-    const { lat, lng, radius } = req.query;
+    const { lat, lng, radius = '5000' } = req.query;
     const latF = parseFloat(lat);
     const lngF = parseFloat(lng);
     const radiusM = parseInt(radius);
 
-    const rawQuery = `
-      SELECT s.*, 
-        (6371000 * acos(
-          cos(radians(${latF})) * cos(radians(s.lat)) * 
-          cos(radians(s.lng) - radians(${lngF})) + 
-          sin(radians(${latF})) * sin(radians(s.lat))
-        )) as distance
-      FROM "MatatuStage" s
-      WHERE s."isActive" = true
-      HAVING distance <= ${radiusM}
-      ORDER BY distance ASC
+    const stages = await prisma.$queryRaw`
+      SELECT * FROM (
+        SELECT s.*,
+          (6371000 * acos(LEAST(1.0, GREATEST(-1.0,
+            cos(radians(${latF}::double precision)) * cos(radians(s.lat)) *
+            cos(radians(s.lng) - radians(${lngF}::double precision)) +
+            sin(radians(${latF}::double precision)) * sin(radians(s.lat))
+          )))) as distance
+        FROM "MatatuStage" s
+        WHERE s."isActive" = true
+      ) d
+      WHERE d.distance <= ${radiusM}
+      ORDER BY d.distance ASC, d.id ASC
     `;
 
-    const stages = await prisma.$queryRawUnsafe(rawQuery);
-
-    // Get routes for each stage
-    const stageIds = stages.map(s => `'${s.id}'`).join(',');
-    let routes = [];
-    if (stageIds.length > 0) {
-      routes = await prisma.$queryRawUnsafe(`
-        SELECT * FROM "MatatuRoute" 
-        WHERE "originStageId" IN (${stageIds})
-        AND "isActive" = true
-      `);
-    }
+    const stageIds = stages.map(s => s.id);
+    const routes = stageIds.length ? await prisma.matatuRoute.findMany({
+      where: { originStageId: { in: stageIds }, isActive: true },
+    }) : [];
 
     const stagesWithRoutes = stages.map(s => ({
       ...s,

@@ -168,3 +168,11 @@ npm run test -- --coverage
 ## License
 
 MIT
+
+### Public preview boundary
+
+The deployed web demo uses its same-origin sample API, not a real database or external Maps API. Listings, reviews, routes, prices and opening hours are illustrative, not verified or live. Public admin, submission lookups and all POST/PUT requests are denied. The UI does not request current location, collect personal data, or offer sample phone numbers as real contacts.
+
+For a private, loopback-only development lab using fictional data, developers can explicitly enable the local mock editing interface with `NEXT_PUBLIC_ENABLE_LOCAL_DEMO_WRITES=true npm run dev -- -H 127.0.0.1` from `web/`. Do not expose the development server to other users. Production builds always disable these actions, regardless of that flag. The standalone Express and admin packages are not part of this public deployment.
+
+The web/admin packages use Next.js 15.5.31 (maintenance LTS security release, December 2026). The web's DM Sans and Plus Jakarta Sans files are bundled via their Fontsource packages; builds do not need to contact Google Fonts.

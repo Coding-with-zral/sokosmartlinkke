@@ -1,4 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { allowLocalDemoWrites } from '@/lib/demoMode';
+
+function demoOnly() {
+  return NextResponse.json({ error: 'Read-only sample-data demo. This workflow is disabled.' }, { status: 403, headers: { 'Cache-Control': 'no-store' } });
+}
 import { getMockDb, haversineMeters, slugify } from '@/lib/mockDb';
 
 function makeId(prefix: string): string {
@@ -7,11 +12,13 @@ function makeId(prefix: string): string {
 
 export async function GET(
   req: NextRequest,
-  context: { params: { path: string[] } }
+  context: { params: Promise<{ path: string[] }> }
 ) {
-  const path = context.params.path || [];
+  const path = (await context.params).path || [];
   const url = req.nextUrl;
   const sp = url.searchParams;
+  const writable = allowLocalDemoWrites(url.hostname);
+  if (!writable && ['admin', 'submissions', 'auth', 'users'].includes(path[0])) return demoOnly();
   const db = getMockDb();
 
   // /api/v1/health
@@ -222,6 +229,7 @@ export async function GET(
 
   // /api/v1/businesses/:id/reviews
   if (path[0] === 'businesses' && path.length === 3 && path[2] === 'reviews') {
+    if (!writable && !db.businesses.some((b) => b.id === path[1] && b.status === 'active')) return NextResponse.json({ error: 'Business not found' }, { status: 404 });
     const reviews = db.reviews
       .filter((r) => r.businessId === path[1])
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
@@ -231,7 +239,7 @@ export async function GET(
   // /api/v1/businesses/:id
   if (path[0] === 'businesses' && path.length === 2) {
     const biz = db.businesses.find((b) => b.id === path[1]);
-    if (!biz) return NextResponse.json({ error: 'Business not found' }, { status: 404 });
+    if (!biz || (!writable && biz.status !== 'active')) return NextResponse.json({ error: 'Business not found' }, { status: 404 });
     const category = db.categories.find((c) => c.id === biz.categoryId);
     const city = db.cities.find((c) => c.id === biz.cityId);
     const reviews = db.reviews.filter((r) => r.businessId === biz.id);
@@ -301,7 +309,7 @@ export async function GET(
   // /api/v1/matatu/stages/:id
   if (path[0] === 'matatu' && path[1] === 'stages' && path.length === 3) {
     const stage = db.stages.find((s) => s.id === path[2]);
-    if (!stage) return NextResponse.json({ error: 'Stage not found' }, { status: 404 });
+    if (!stage || (!writable && !stage.isActive)) return NextResponse.json({ error: 'Stage not found' }, { status: 404 });
     return NextResponse.json({
       ...stage,
       city: db.cities.find((c) => c.id === stage.cityId) || null,
@@ -550,9 +558,10 @@ export async function GET(
 
 export async function POST(
   req: NextRequest,
-  context: { params: { path: string[] } }
+  context: { params: Promise<{ path: string[] }> }
 ) {
-  const path = context.params.path || [];
+  if (!allowLocalDemoWrites(req.nextUrl.hostname)) return demoOnly();
+  const path = (await context.params).path || [];
   const db = getMockDb();
   const body = await req.json().catch(() => ({}));
 
@@ -840,9 +849,10 @@ export async function POST(
 
 export async function PUT(
   req: NextRequest,
-  context: { params: { path: string[] } }
+  context: { params: Promise<{ path: string[] }> }
 ) {
-  const path = context.params.path || [];
+  if (!allowLocalDemoWrites(req.nextUrl.hostname)) return demoOnly();
+  const path = (await context.params).path || [];
   const db = getMockDb();
   const body = await req.json().catch(() => ({}));
 

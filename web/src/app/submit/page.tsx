@@ -1,5 +1,7 @@
 'use client';
 
+import { localDemoWrites } from '@/lib/demoMode';
+
 import { useEffect, useState, Suspense } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
@@ -536,6 +538,7 @@ function SubmitContent() {
 }
 
 export default function SubmitPage() {
+  if (!localDemoWrites) return <><TopBar /><main className="max-w-3xl mx-auto px-6 py-16"><h1 className="text-2xl font-bold">Submissions are disabled</h1><p className="mt-4">This is a read-only sample-data demo. Do not submit your personal information.</p><Link href="/" className="inline-block mt-4 underline">Back to Explore</Link></main></>;
   return (
     <Suspense
       fallback={
