@@ -35,5 +35,9 @@
     "docker:prod:migrate": "docker compose -f docker-compose.prod.yml exec server npx prisma migrate deploy",
     "docker:prod:seed": "docker compose -f docker-compose.prod.yml exec server node prisma/seed.js"
   },
-  "workspaces": ["web", "admin", "server"]
+  "workspaces": ["web", "admin", "server"],
+  "overrides": {
+    "next": { "postcss": "8.5.35" },
+    "express": { "qs": "6.16.3" }
+  }
 }
