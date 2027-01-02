@@ -1,20 +1,21 @@
 const express = require('express');
 const { prisma } = require('../lib/prisma');
+const { Prisma } = require('@prisma/client');
 const { query, validationResult } = require('express-validator');
 const router = express.Router();
 
 // GET /api/v1/search?q=&lat=&lng=&radius=&category=&page=&limit
 router.get('/', [
-  query('q').optional().trim().escape(),
-  query('lat').optional().isFloat(),
-  query('lng').optional().isFloat(),
+  query('q').optional().isString().trim().isLength({ max: 200 }),
+  query('lat').optional().isFloat({ min: -90, max: 90 }),
+  query('lng').optional().isFloat({ min: -180, max: 180 }),
   query('radius').optional().isInt({ min: 100, max: 50000 }).default(5000),
-  query('category').optional().trim(),
-  query('page').optional().isInt({ min: 1 }).default(1),
+  query('category').optional().isString().trim().isLength({ max: 100 }),
+  query('page').optional().isInt({ min: 1, max: 100000 }).default(1),
   query('limit').optional().isInt({ min: 1, max: 50 }).default(20),
   query('openNow').optional().isBoolean(),
-  query('county').optional().trim(),
-  query('city').optional().trim(),
+  query('county').optional().isString().trim().isLength({ max: 100 }),
+  query('city').optional().isString().trim().isLength({ max: 100 }),
 ], async (req, res, next) => {
   try {
     const errors = validationResult(req);
@@ -22,7 +23,8 @@ router.get('/', [
       return res.status(400).json({ errors: errors.array() });
     }
 
-    const { q, lat, lng, radius, category, page, limit, openNow, county, city } = req.query;
+    const { q, lat, lng, radius = '5000', category, page = '1', limit = '20', openNow, county, city } = req.query;
+    if ((lat === undefined) !== (lng === undefined)) return res.status(400).json({ error: 'lat and lng must be supplied together' });
     const skip = (parseInt(page) - 1) * parseInt(limit);
     const take = parseInt(limit);
 
@@ -54,56 +56,37 @@ router.get('/', [
     let businesses = [];
     let total = 0;
 
-    if (lat && lng) {
+    if (lat !== undefined && lng !== undefined) {
       const latF = parseFloat(lat);
       const lngF = parseFloat(lng);
       const radiusM = parseInt(radius);
 
-      // Use raw query for geospatial distance calculation
-      const rawQuery = `
+      // Use a derived query to filter its distance alias; parameterize every value.
+      // Clamp the cosine argument to avoid rounding errors at coincident coordinates.
+      const term = q ? `%${q}%` : null;
+      const distanceRows = Prisma.sql`
         SELECT b.*, c.name as category_name, c.slug as category_slug, c.color as category_color,
-          (6371000 * acos(
-            cos(radians(${latF})) * cos(radians(b.lat)) * 
-            cos(radians(b.lng) - radians(${lngF})) + 
-            sin(radians(${latF})) * sin(radians(b.lat))
-          )) as distance
+          (6371000 * acos(LEAST(1.0, GREATEST(-1.0,
+            cos(radians(${latF}::double precision)) * cos(radians(b.lat)) *
+            cos(radians(b.lng) - radians(${lngF}::double precision)) +
+            sin(radians(${latF}::double precision)) * sin(radians(b.lat))
+          )))) as distance
         FROM "Business" b
         LEFT JOIN "Category" c ON b."categoryId" = c.id
         WHERE b.status = 'active'
-        ${q ? `AND (
-          b.name ILIKE '%${q}%' OR 
-          b.address ILIKE '%${q}%' OR 
-          b.description ILIKE '%${q}%'
-        )` : ''}
-        ${category ? `AND c.slug = '${category}'` : ''}
-        ${county ? `AND b.county ILIKE '%${county}%'` : ''}
-        HAVING distance <= ${radiusM}
-        ORDER BY distance ASC
-        LIMIT ${take} OFFSET ${skip}
+        ${q ? Prisma.sql`AND (b.name ILIKE ${term} OR b.address ILIKE ${term} OR b.description ILIKE ${term}
+          OR b.keywords @> ARRAY[${q.toLowerCase()}]::text[])` : Prisma.empty}
+        ${where.categoryId ? Prisma.sql`AND b."categoryId" = ${where.categoryId}` : Prisma.empty}
+        ${county ? Prisma.sql`AND lower(b.county) = lower(${county})` : Prisma.empty}
+        ${where.cityId ? Prisma.sql`AND b."cityId" = ${where.cityId}` : Prisma.empty}
+        ${openNow === 'true' ? Prisma.sql`AND b."isOpenNow" = true` : Prisma.empty}
       `;
-
-      businesses = await prisma.$queryRawUnsafe(rawQuery);
-
-      // Count total
-      const countQuery = `
-        SELECT COUNT(*) as total FROM (
-          SELECT b.id,
-            (6371000 * acos(
-              cos(radians(${latF})) * cos(radians(b.lat)) * 
-              cos(radians(b.lng) - radians(${lngF})) + 
-              sin(radians(${latF})) * sin(radians(b.lat))
-            )) as distance
-          FROM "Business" b
-          LEFT JOIN "Category" c ON b."categoryId" = c.id
-          WHERE b.status = 'active'
-          ${q ? `AND (b.name ILIKE '%${q}%' OR b.address ILIKE '%${q}%' OR b.description ILIKE '%${q}%')` : ''}
-          ${category ? `AND c.slug = '${category}'` : ''}
-          ${county ? `AND b.county ILIKE '%${county}%'` : ''}
-          HAVING distance <= ${radiusM}
-        ) sub
-      `;
-      const countResult = await prisma.$queryRawUnsafe(countQuery);
-      total = parseInt(countResult[0]?.total || 0);
+      [businesses, total] = await Promise.all([
+        prisma.$queryRaw`SELECT * FROM (${distanceRows}) d
+          WHERE d.distance <= ${radiusM} ORDER BY d.distance ASC, d.id ASC LIMIT ${take} OFFSET ${skip}`,
+        prisma.$queryRaw`SELECT COUNT(*)::int AS total FROM (${distanceRows}) d WHERE d.distance <= ${radiusM}`
+          .then(rows => Number(rows[0]?.total ?? 0)),
+      ]);
     } else {
       // Regular query without geospatial
       [businesses, total] = await Promise.all([
@@ -126,7 +109,7 @@ router.get('/', [
         category: b.category_name || b.category?.name,
         categorySlug: b.category_slug || b.category?.slug,
         categoryColor: b.category_color || b.category?.color,
-        distance: b.distance ? Math.round(b.distance) : null,
+        distance: b.distance == null ? null : Math.round(b.distance),
         rating: b.rating,
         reviewCount: b.reviewCount,
         isOpenNow: b.isOpenNow,
@@ -152,9 +135,11 @@ router.get('/', [
 
 // GET /api/v1/search/autocomplete?q=
 router.get('/autocomplete', [
-  query('q').trim().isLength({ min: 2 }).escape(),
+  query('q').isString().trim().isLength({ min: 2, max: 200 }),
 ], async (req, res, next) => {
   try {
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) return res.status(400).json({ errors: errors.array() });
     const { q } = req.query;
 
     const [businesses, cities, stages] = await Promise.all([

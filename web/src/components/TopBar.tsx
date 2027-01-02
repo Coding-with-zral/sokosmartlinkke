@@ -1,5 +1,7 @@
 'use client';
 
+import { localDemoWrites } from '@/lib/demoMode';
+
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
@@ -67,17 +69,17 @@ export default function TopBar({ onSelectSection, activeSection }: TopBarProps) 
               </Link>
             </>
           )}
-          <Link href="/admin" className={linkClass(pathname === '/admin')}>
+          {localDemoWrites && <Link href="/admin" className={linkClass(pathname === '/admin')}>
             Moderation
-          </Link>
+          </Link>}
         </nav>
 
-        <Link
+        {localDemoWrites && <Link
           href="/submit"
           className="bg-accent text-white px-4 py-2 rounded-lg text-xs font-semibold hover:bg-accent-hover transition-colors whitespace-nowrap shrink-0"
         >
           Add Listing
-        </Link>
+        </Link>}
       </div>
     </header>
   );

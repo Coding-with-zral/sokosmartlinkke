@@ -1,5 +1,6 @@
 {
   "buildCommand": "next build",
+  "installCommand": "npm ci --workspaces=false",
   "outputDirectory": ".next",
   "framework": "nextjs"
 }

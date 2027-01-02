@@ -27,6 +27,7 @@ if (!prisma) {
       $disconnect: async () => {},
       $connect: async () => {},
       $queryRawUnsafe: async () => [],
+      $queryRaw: async () => [],
     },
     {
       get: (target, prop) => (prop in target ? target[prop] : noOp),

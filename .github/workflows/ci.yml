@@ -42,7 +42,7 @@ jobs:
           cache-dependency-path: server/package-lock.json
 
       - name: Install dependencies
-        run: npm ci
+        run: npm ci --workspaces=false
 
       - name: Generate Prisma client
         run: npx prisma generate
@@ -64,7 +64,7 @@ jobs:
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/smartsoko_test?schema=public
           NODE_ENV: test
-          GOOGLE_PLACES_API_KEY: ${{ secrets.GOOGLE_PLACES_API_KEY || '' }}
+          GOOGLE_PLACES_API_KEY: ''
 
       - name: Upload coverage
         uses: actions/upload-artifact@v4
@@ -91,13 +91,34 @@ jobs:
           cache-dependency-path: web/package-lock.json
 
       - name: Install dependencies
-        run: npm ci
+        run: npm ci --workspaces=false --include=dev
 
       - name: Lint
-        run: npm run lint
+        run: npm run lint --workspaces=false
 
       - name: Type check
-        run: npx tsc --noEmit
+        run: node ./node_modules/typescript/bin/tsc --noEmit
+
+      - name: Build public demo
+        run: npm run build --workspaces=false
+        env:
+          NEXT_TELEMETRY_DISABLED: '1'
+          VERCEL: '1'
+          NEXT_PUBLIC_API_URL: ''
+          NEXT_PUBLIC_GOOGLE_MAPS_API_KEY: ''
+          NEXT_PUBLIC_ENABLE_LOCAL_DEMO_WRITES: 'false'
+
+      - name: Test public demo on loopback
+        run: |
+          set -eu
+          ./node_modules/.bin/next start -H 127.0.0.1 -p 37309 >/tmp/soko-next.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          for n in {1..40}; do
+            if curl -sf http://127.0.0.1:37309/ >/dev/null; then break; fi
+            sleep 1
+          done
+          node tests/public-demo-smoke.mjs
 
   lint-admin:
     name: Lint Admin
@@ -116,13 +137,13 @@ jobs:
           cache-dependency-path: admin/package-lock.json
 
       - name: Install dependencies
-        run: npm ci
+        run: npm ci --workspaces=false --include=dev
 
       - name: Lint
-        run: npm run lint
+        run: npm run lint --workspaces=false
 
       - name: Type check
-        run: npx tsc --noEmit
+        run: node ./node_modules/typescript/bin/tsc --noEmit
 
   build:
     name: Build Docker Images

@@ -4,6 +4,8 @@
 
 @layer base {
   html {
+    --font-dm-sans: "DM Sans";
+    --font-plus-jakarta: "Plus Jakarta Sans";
     scroll-behavior: smooth;
   }
   body {
